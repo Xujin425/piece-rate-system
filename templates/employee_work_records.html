@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+
+{% block title %}我的报工记录 - 计件工资管理系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2><i class="fas fa-clipboard-list"></i> 我的报工记录</h2>
+        <p class="text-muted">以下是您的报工记录，可以查看详细信息和撤回记录</p>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <input type="text" class="form-control" id="searchTask" placeholder="输入任务名称搜索">
+                    </div>
+                    <div class="col-md-6">
+                        <div class="input-group">
+                            <input type="date" class="form-control" id="searchStartDate" placeholder="开始日期">
+                            <span class="input-group-text">至</span>
+                            <input type="date" class="form-control" id="searchEndDate" placeholder="结束日期">
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-primary w-100" onclick="searchRecords()">
+                            <i class="fas fa-search"></i> 搜索
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        {% if work_records %}
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>记录ID</th>
+                                <th>任务</th>
+                                <th>产品</th>
+                                <th>工序</th>
+                                <th>数量</th>
+                                <th>单价</th>
+                                <th>计件金额</th>
+                                <th>报工时间</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recordTableBody">
+                            {% for record in work_records %}
+                            <tr>
+                                <td>{{ record.id }}</td>
+                                <td>{{ record.task_name }}</td>
+                                <td>{{ record.product_name }}</td>
+                                <td>{{ record.process_name }}</td>
+                                <td>{{ record.quantity }}</td>
+                                <td>¥{{ record.price }}</td>
+                                <td>¥{{ record.amount }}</td>
+                                <td>{{ record.work_time }}</td>
+                                <td>
+                                    <span class="badge bg-success">{{ record.status }}</span>
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" onclick="viewRecordDetails('{{ record.id }}')">
+                                        <i class="fas fa-eye"></i> 查看
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger" onclick="withdrawRecord('{{ record.id }}')">
+                                        <i class="fas fa-undo"></i> 撤回
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">暂无报工记录</h5>
+                <p class="text-muted">您还没有任何报工记录，快去任务列表开始报工吧！</p>
+                <a href="/employee/tasks" class="btn btn-primary">
+                    <i class="fas fa-tasks"></i> 查看任务列表
+                </a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 隐藏的数据容器 -->
+<div id="myWorkRecordsData" data-records='{{ work_records | tojson | safe }}' style="display: none;"></div>
+
+<script>
+// 从数据属性获取我的报工记录
+function getMyWorkRecords() {
+    const recordsDataElement = document.getElementById('myWorkRecordsData');
+    if (recordsDataElement) {
+        return JSON.parse(recordsDataElement.getAttribute('data-records'));
+    }
+    return [];
+}
+
+function searchRecords() {
+    const task = document.getElementById('searchTask').value.toLowerCase();
+    const startDate = document.getElementById('searchStartDate').value;
+    const endDate = document.getElementById('searchEndDate').value;
+
+    const rows = document.getElementById('recordTableBody').getElementsByTagName('tr');
+
+    for (let row of rows) {
+        const cells = row.getElementsByTagName('td');
+        const taskName = cells[1].textContent.toLowerCase();
+        const workTime = cells[7].textContent.split(' ')[0]; // 只取日期部分
+
+        let show = true;
+
+        if (task && !taskName.includes(task)) {
+            show = false;
+        }
+
+        if (startDate && workTime < startDate) {
+            show = false;
+        }
+
+        if (endDate && workTime > endDate) {
+            show = false;
+        }
+
+        row.style.display = show ? '' : 'none';
+    }
+}
+
+function viewRecordDetails(recordId) {
+    // 查找记录详情
+    const records = getMyWorkRecords();
+    const record = records.find(r => r.id === recordId);
+
+    if (record) {
+        let detailText = `=== 报工记录详情 ===\n\n`;
+        detailText += `记录ID: ${record.id}\n`;
+        detailText += `任务名称: ${record.task_name}\n`;
+        detailText += `产品名称: ${record.product_name}\n`;
+        detailText += `工序名称: ${record.process_name}\n`;
+        detailText += `报工数量: ${record.quantity}\n`;
+        detailText += `工序单价: ${record.price}元\n`;
+        detailText += `计件金额: ${record.amount}元\n`;
+        detailText += `报工时间: ${record.work_time}\n`;
+        detailText += `记录状态: ${record.status}\n`;
+
+        alert(detailText);
+    }
+}
+
+function withdrawRecord(recordId) {
+    if (confirm('确定要撤回这条报工记录吗？撤回后相关数量将恢复可用。')) {
+        // 调用撤回API
+        fetch('/api/withdraw-work', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ record_id: recordId })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                location.reload();
+            } else {
+                alert('撤回失败: ' + data.message);
+            }
+        })
+        .catch(error => {
+            alert('网络错误: ' + error.message);
+        });
+    }
+}
+
+// 设置默认日期范围为最近30天
+document.addEventListener('DOMContentLoaded', function() {
+    const endDate = new Date();
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - 30);
+
+    document.getElementById('searchStartDate').value = startDate.toISOString().split('T')[0];
+    document.getElementById('searchEndDate').value = endDate.toISOString().split('T')[0];
+});
+</script>
+{% endblock %}

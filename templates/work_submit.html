@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+
+{% block title %}报工 - 计件工资管理系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="fas fa-play-circle"></i> 报工</h4>
+            </div>
+            <div class="card-body">
+                <div class="mb-4">
+                    <h5>{{ task.name }}</h5>
+                    <p class="text-muted mb-1">
+                        <i class="fas fa-box"></i> 产品: {{ product.name }}
+                    </p>
+                    <p class="text-muted mb-1">
+                        <i class="fas fa-clock"></i> 截止时间: {{ task.deadline }}
+                    </p>
+                    {% if product.remark %}
+                    <p class="text-muted mb-1">
+                        <i class="fas fa-sticky-note"></i> 备注: {{ product.remark }}
+                    </p>
+                    {% endif %}
+                </div>
+
+                <form id="workSubmitForm">
+                    <input type="hidden" name="task_id" value="{{ task.id }}">
+
+                    <div class="mb-3">
+                        <label for="processSelect" class="form-label">选择工序</label>
+                        <select class="form-select" id="processSelect" name="process_name" required>
+                            <option value="">请选择工序</option>
+                            {% for process in product.processes %}
+                            <option value="{{ process.name }}" data-price="{{ process.price }}">
+                                {{ process.name }} (单价: {{ process.price }}元)
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="quantityInput" class="form-label">报工数量</label>
+                        <input type="number" class="form-control" id="quantityInput" name="quantity" min="1" required placeholder="请输入报工数量">
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="card bg-light">
+                                <div class="card-body py-2">
+                                    <small class="text-muted">单价</small>
+                                    <div id="priceDisplay" class="fw-bold">-- 元</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card bg-light">
+                                <div class="card-body py-2">
+                                    <small class="text-muted">剩余数量</small>
+                                    <div id="remainingDisplay" class="fw-bold">--</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card bg-info text-white mb-3">
+                        <div class="card-body py-2">
+                            <small>计件金额</small>
+                            <div id="totalAmountDisplay" class="fw-bold fs-5">-- 元</div>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-paper-plane"></i> 提交报工
+                        </button>
+                        <a href="/employee/tasks" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> 返回任务列表
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const processSelect = document.getElementById('processSelect');
+    const quantityInput = document.getElementById('quantityInput');
+    const priceDisplay = document.getElementById('priceDisplay');
+    const remainingDisplay = document.getElementById('remainingDisplay');
+    const totalAmountDisplay = document.getElementById('totalAmountDisplay');
+    const taskId = '{{ task.id }}';
+
+    // 工序选择变化事件
+    processSelect.addEventListener('change', function() {
+        const selectedOption = this.options[this.selectedIndex];
+        const processName = this.value;
+
+        if (processName) {
+            const price = selectedOption.getAttribute('data-price');
+            priceDisplay.textContent = price + ' 元';
+
+            // 获取剩余数量
+            fetch('/api/get-process-info', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    task_id: taskId,
+                    process_name: processName
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                remainingDisplay.textContent = data.remaining;
+                calculateTotal();
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                remainingDisplay.textContent = '获取失败';
+            });
+        } else {
+            priceDisplay.textContent = '-- 元';
+            remainingDisplay.textContent = '--';
+            totalAmountDisplay.textContent = '-- 元';
+        }
+    });
+
+    // 数量输入变化事件
+    quantityInput.addEventListener('input', calculateTotal);
+
+    function calculateTotal() {
+        const quantity = parseInt(quantityInput.value) || 0;
+        const priceText = priceDisplay.textContent;
+        const price = parseFloat(priceText) || 0;
+        const remainingText = remainingDisplay.textContent;
+        const remaining = parseInt(remainingText) || 0;
+
+        if (quantity > 0 && price > 0) {
+            const total = quantity * price;
+            totalAmountDisplay.textContent = total.toFixed(2) + ' 元';
+
+            // 检查是否超过剩余数量
+            if (quantity > remaining) {
+                quantityInput.classList.add('is-invalid');
+                quantityInput.title = `报工数量不能超过剩余数量 ${remaining}`;
+            } else {
+                quantityInput.classList.remove('is-invalid');
+                quantityInput.title = '';
+            }
+        } else {
+            totalAmountDisplay.textContent = '-- 元';
+            quantityInput.classList.remove('is-invalid');
+            quantityInput.title = '';
+        }
+    }
+
+    // 表单提交事件
+    document.getElementById('workSubmitForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const processName = processSelect.value;
+        const quantity = parseInt(quantityInput.value);
+        const remaining = parseInt(remainingDisplay.textContent);
+
+        if (!processName) {
+            alert('请选择工序');
+            processSelect.focus();
+            return;
+        }
+
+        if (!quantity || quantity <= 0) {
+            alert('请输入有效的报工数量');
+            quantityInput.focus();
+            return;
+        }
+
+        if (quantity > remaining) {
+            alert(`报工数量不能超过剩余数量 ${remaining}`);
+            quantityInput.focus();
+            return;
+        }
+
+        if (remaining === 0) {
+            alert('该工序数量已报满！');
+            return;
+        }
+
+        const submitBtn = this.querySelector('button[type="submit"]');
+        const originalText = submitBtn.innerHTML;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 提交中...';
+        submitBtn.disabled = true;
+
+        // 提交报工
+        fetch('/api/submit-work', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                task_id: taskId,
+                process_name: processName,
+                quantity: quantity
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                window.location.href = "/employee/work-records";
+            } else {
+                alert('提交失败: ' + data.message);
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }
+        })
+        .catch(error => {
+            alert('网络错误: ' + error.message);
+            submitBtn.innerHTML = originalText;
+            submitBtn.disabled = false;
+        });
+    });
+
+    // 自动聚焦到工序选择
+    processSelect.focus();
+});
+</script>
+{% endblock %}

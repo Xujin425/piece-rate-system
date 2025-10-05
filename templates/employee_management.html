@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}员工管理 - 计件工资管理系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-users"></i> 员工管理</h2>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addEmployeeModal">
+                <i class="fas fa-plus"></i> 添加员工
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>员工ID</th>
+                                <th>姓名</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for employee in employees %}
+                            <tr>
+                                <td>{{ employee.id }}</td>
+                                <td>{{ employee.name }}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-warning" onclick="resetPassword('{{ employee.id }}', '{{ employee.name }}')">
+                                        <i class="fas fa-key"></i> 重置密码
+                                    </button>
+                                    {% if employee.id != 'E001' and employee.id != 'E002' %}
+                                    <button class="btn btn-sm btn-outline-danger" onclick="deleteEmployee('{{ employee.id }}', '{{ employee.name }}')">
+                                        <i class="fas fa-trash"></i> 删除
+                                    </button>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 添加员工模态框 -->
+<div class="modal fade" id="addEmployeeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">添加员工</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addEmployeeForm">
+                    <div class="mb-3">
+                        <label for="employeeId" class="form-label">员工ID</label>
+                        <input type="text" class="form-control" id="employeeId" name="id" required placeholder="如：E003">
+                    </div>
+                    <div class="mb-3">
+                        <label for="employeeName" class="form-label">员工姓名</label>
+                        <input type="text" class="form-control" id="employeeName" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="employeePassword" class="form-label">初始密码</label>
+                        <input type="password" class="form-control" id="employeePassword" name="password" value="123456" required>
+                        <div class="form-text">默认密码：123456</div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="addEmployee()">添加员工</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function resetPassword(employeeId, employeeName) {
+    if (confirm(`确定要重置员工 ${employeeName} 的密码吗？新密码将为：123456`)) {
+        alert('密码重置功能需要后端API支持，新密码：123456');
+    }
+}
+
+function deleteEmployee(employeeId, employeeName) {
+    if (confirm(`确定要删除员工 ${employeeName} 吗？此操作不可恢复！`)) {
+        alert('删除功能需要后端API支持');
+    }
+}
+
+function addEmployee() {
+    const employeeId = document.getElementById('employeeId').value;
+    const employeeName = document.getElementById('employeeName').value;
+    const password = document.getElementById('employeePassword').value;
+
+    if (!employeeId || !employeeName || !password) {
+        alert('请填写所有字段');
+        return;
+    }
+
+    // 模拟添加员工
+    alert(`添加员工成功！\n员工ID: ${employeeId}\n姓名: ${employeeName}\n密码: ${password}`);
+
+    // 关闭模态框
+    const modal = bootstrap.Modal.getInstance(document.getElementById('addEmployeeModal'));
+    modal.hide();
+
+    // 清空表单
+    document.getElementById('addEmployeeForm').reset();
+}
+</script>
+{% endblock %}

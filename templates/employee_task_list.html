@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}可报工任务 - 计件工资管理系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2><i class="fas fa-tasks"></i> 可报工任务列表</h2>
+        <p class="text-muted">以下是您可以报工的任务列表</p>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <input type="text" class="form-control" id="searchTaskName" placeholder="输入任务名称搜索...">
+                    </div>
+                    <div class="col-md-4">
+                        <button class="btn btn-primary w-100" onclick="searchTasks()">
+                            <i class="fas fa-search"></i> 搜索
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        {% if tasks %}
+        <div class="row" id="taskCardsContainer">
+            {% for task in tasks %}
+            <div class="col-md-6 col-lg-4 mb-4 task-card">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ task.name }}</h5>
+                        <p class="card-text">
+                            <small class="text-muted">
+                                <i class="fas fa-box"></i> {{ task.product_name }}<br>
+                                <i class="fas fa-calendar-alt"></i> 发布时间: {{ task.publish_time }}<br>
+                                <i class="fas fa-clock"></i> 截止时间: {{ task.deadline }}
+                            </small>
+                        </p>
+                    </div>
+                    <div class="card-footer">
+                        <a href="/employee/work-submit/{{ task.id }}" class="btn btn-primary w-100">
+                            <i class="fas fa-play-circle"></i> 开始报工
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">暂无可用任务</h5>
+                <p class="text-muted">当前没有可报工的任务，请稍后再查看。</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function searchTasks() {
+    const taskName = document.getElementById('searchTaskName').value.toLowerCase();
+    const taskCards = document.querySelectorAll('.task-card');
+
+    taskCards.forEach(card => {
+        const title = card.querySelector('.card-title').textContent.toLowerCase();
+        if (title.includes(taskName)) {
+            card.style.display = 'block';
+        } else {
+            card.style.display = 'none';
+        }
+    });
+}
+
+// 实时搜索
+document.getElementById('searchTaskName').addEventListener('input', searchTasks);
+</script>
+{% endblock %}

@@ -1,0 +1,47 @@
+{
+  "admin": {
+    "password": "admin123"
+  },
+  "employees": [
+    {
+      "id": "E001",
+      "name": "张三",
+      "password": "123456"
+    },
+    {
+      "id": "E002",
+      "name": "李四",
+      "password": "123456"
+    }
+  ],
+  "products": [
+    {
+      "id": "P001",
+      "name": "产品A",
+      "remark": "测试产品",
+      "processes": [
+        {
+          "name": "工序1",
+          "price": "10.0",
+          "quantity": "100"
+        },
+        {
+          "name": "工序2",
+          "price": "15.0",
+          "quantity": "80"
+        }
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T001",
+      "name": "测试任务",
+      "product_id": "P001",
+      "publish_time": "2025-10-04",
+      "deadline": "2025-10-11",
+      "status": "已发布"
+    }
+  ],
+  "work_records": []
+}
